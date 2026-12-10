@@ -5,6 +5,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.content.res.AssetFileDescriptor;
 import android.graphics.Typeface;
@@ -1348,11 +1349,16 @@ public class EstudioActivity extends Activity implements XrRenderer.RemoteListen
         p.setColor(0xFF4F8CFF);
         c.drawRoundRect(r, 48, 48, p);
         p.setStyle(Paint.Style.FILL);
+        // Idioma do \u00f3culos: portugu\u00eas, espanhol ou (o resto) ingl\u00eas
+        String lingua = Locale.getDefault().getLanguage();
+        // Fim de ano (15/12 a 06/01): luzes, neve e uma saudacao acima do titulo
+        int festa = Festas.periodoHoje();
+        if (festa != Festas.NENHUMA) {
+            desenharEnfeite(c, Festas.saudacao(festa, lingua));
+        }
         p.setTextAlign(Paint.Align.CENTER);
         p.setColor(Color.WHITE);
         p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-        // Idioma do \u00f3culos: portugu\u00eas, espanhol ou (o resto) ingl\u00eas
-        String lingua = Locale.getDefault().getLanguage();
         String[] t = "pt".equals(lingua)
                 ? new String[] {"Procurando o seu PC\u2026", "Abra o Pop3D no computador (mesmo Wi-Fi)",
                                 "Ainda n\u00e3o tem? Baixe gr\u00e1tis em:",
@@ -1401,6 +1407,60 @@ public class EstudioActivity extends Activity implements XrRenderer.RemoteListen
         bmp.recycle();
         painelPixels = buf;
         xr.remoteSetRawTexture(TEX_LOCAL, PAINEL_W, PAINEL_H, buf);
+    }
+
+    // Enfeite de fim de ano, desenhado por baixo do texto (posicoes em Festas)
+    private static void desenharEnfeite(Canvas c, String saudacao) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        // flocos de neve: seis bracos com dois galhinhos cada
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setColor(0x66FFFFFF);
+        for (float[] f : Festas.FLOCOS) {
+            float x = f[0], y = f[1], raio = f[2];
+            p.setStrokeWidth(Math.max(2f, raio / 8f));
+            for (int i = 0; i < 6; i++) {
+                double a = Math.PI / 3 * i;
+                float dx = (float) Math.cos(a), dy = (float) Math.sin(a);
+                c.drawLine(x, y, x + dx * raio, y + dy * raio, p);
+                float gx = x + dx * raio * 0.6f, gy = y + dy * raio * 0.6f, g = raio * 0.3f;
+                for (int lado = -1; lado <= 1; lado += 2) {
+                    double b = a + lado * Math.PI / 4;
+                    c.drawLine(gx, gy, gx + (float) Math.cos(b) * g, gy + (float) Math.sin(b) * g, p);
+                }
+            }
+        }
+        // varal: o fio e as lampadas, cada uma com um brilho em volta
+        p.setStrokeWidth(3);
+        p.setColor(0xFF3B4A63);
+        Path fio = new Path();
+        for (int i = 0; i <= 120; i++) {
+            float t = i / 120f;
+            float x = Festas.VARAL_X0 + (Festas.VARAL_X1 - Festas.VARAL_X0) * t;
+            if (i == 0) {
+                fio.moveTo(x, Festas.varalY(t));
+            } else {
+                fio.lineTo(x, Festas.varalY(t));
+            }
+        }
+        c.drawPath(fio, p);
+        p.setStyle(Paint.Style.FILL);
+        for (int i = 0; i < Festas.LAMPADAS; i++) {
+            float t = (i + 0.5f) / Festas.LAMPADAS;
+            float x = Festas.VARAL_X0 + (Festas.VARAL_X1 - Festas.VARAL_X0) * t;
+            float y = Festas.varalY(t) + 9f;
+            int cor = Festas.CORES_LAMPADAS[i % Festas.CORES_LAMPADAS.length];
+            p.setColor((cor & 0x00FFFFFF) | 0x40000000);
+            c.drawCircle(x, y, 17f, p);
+            p.setColor(cor);
+            c.drawCircle(x, y, 8f, p);
+        }
+        // saudacao, em dourado, entre o varal e o titulo
+        p.setTextAlign(Paint.Align.CENTER);
+        p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+        p.setTextSize(40);
+        p.setColor(0xFFFFD166);
+        c.drawText(saudacao, PAINEL_W / 2f, 102, p);
     }
 
     // in: cabeca em RIN_HEAD+1.. (pos, rot). O painel fica 1,5 m a frente da
