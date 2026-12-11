@@ -7,8 +7,6 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
-import java.awt.Font;
-import java.awt.font.FontRenderContext;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -135,24 +133,6 @@ public class EnfeiteTest {
         // o titulo comeca em 190 - 72% de 88; o "g" e o "p" da saudacao descem ~22%
         float tituloTopo = 190 - 0.72f * 88;
         assertTrue(Enfeite.SAUDACAO_Y + 0.22f * Enfeite.SAUDACAO_TAMANHO <= tituloTopo);
-    }
-
-    @Test
-    public void saudacaoCabeNaLarguraDoPainel() {
-        // Fonte do Java (mais larga que a Roboto do Android); so as linguas que ela desenha
-        Font f = new Font(Font.SANS_SERIF, Font.PLAIN, Math.round(Enfeite.SAUDACAO_TAMANHO));
-        FontRenderContext frc = new FontRenderContext(null, true, true);
-        String[] linguas = { "pt", "es", "en", "fr", "de", "it", "nl", "sv", "da", "nb", "fi", "pl", "cs", "hu",
-                "el", "tr", "uk", "ru", "id", "ms" };
-        for (String l : linguas) {
-            for (int periodo = Festas.FESTAS; periodo <= Festas.NATAL; periodo++) {
-                String s = Festas.saudacao(periodo, l, "", "");
-                if (f.canDisplayUpTo(s) == -1) {
-                    double largura = f.getStringBounds(s, frc).getWidth();
-                    assertTrue(s + ": " + largura, largura <= 900);
-                }
-            }
-        }
     }
 
     @Test

@@ -19,9 +19,12 @@ import javax.imageio.ImageIO;
 
 /**
  * Previas do painel "Procurando o seu PC" com o enfeite, desenhadas em Java2D
- * pelo mesmo codigo do app (Enfeite). Nao e teste: roda a mao.
+ * pelo mesmo codigo do app (Enfeite). Fica fora do Gradle porque o Android nao
+ * tem Java2D; roda com o Java do computador, da raiz do repositorio:
  *
- * java -cp <classes do app e dos testes> com.limelight.PreviaEnfeite pasta [quadros]
+ *   javac -encoding UTF-8 -d build/previa app/src/main/java/com/limelight/Festas.java \
+ *       app/src/main/java/com/limelight/Enfeite.java tools/previa-enfeite/PreviaEnfeite.java
+ *   java -cp build/previa com.limelight.PreviaEnfeite build/previa/png quadros
  *
  * Gera uma imagem por exemplo (pais, idioma, dia) e, com "quadros", tambem os
  * quadros de 15 s da animacao do primeiro exemplo. As letras usam a fonte do
