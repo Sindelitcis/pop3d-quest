@@ -1,12 +1,15 @@
 package com.limelight;
 
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.RadialGradient;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.content.res.AssetFileDescriptor;
 import android.graphics.Typeface;
 import android.media.MediaPlayer;
@@ -16,6 +19,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
@@ -152,6 +156,17 @@ public class EstudioActivity extends Activity implements XrRenderer.RemoteListen
     private boolean precisaPainel = true;
     private volatile boolean recebeuCamadas;
     private ByteBuffer painelPixels;
+    // O painel e redesenhado no mesmo Bitmap, em tres buffers que se revezam: o
+    // renderizador sobe so o mais novo, entao nunca se escreve no que ele le
+    private Bitmap painelBmp;
+    private final ByteBuffer[] painelBufs = new ByteBuffer[3];
+    private int painelVez;
+    private int avisoAtual;
+    // Enfeite de fim de ano (null fora de epoca) e a sua animacao lenta
+    private Enfeite enfeite;
+    private long painelDesdeMs;
+    private volatile boolean animando;
+    private volatile boolean pausado;
     private int estUltIn, estUltOut;
     private long estUltMs;
 
@@ -186,6 +201,10 @@ public class EstudioActivity extends Activity implements XrRenderer.RemoteListen
     @Override
     protected void onResume() {
         super.onResume();
+        pausado = false;
+        if (xr != null && !recebeuCamadas) {
+            animarEnfeite();
+        }
         if (xr == null) {
             // A sessao sobe ja, antes de qualquer ligacao; o decoder se liga a ela
             // quando chegar video. Ela se recria sozinha se o sistema a encerrar.
@@ -204,6 +223,15 @@ public class EstudioActivity extends Activity implements XrRenderer.RemoteListen
             threadRede.start();
             agendarEstatisticas();
         }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        // Oculos tirado da cabeca: nada de redesenhar o painel a toa
+        pausado = true;
+        principal.removeCallbacks(quadroEnfeite);
+        animando = false;
     }
 
     @Override
@@ -1334,8 +1362,15 @@ public class EstudioActivity extends Activity implements XrRenderer.RemoteListen
         desenharPainelLocal(AVISO_GATILHO);
     }
 
-    private void desenharPainelLocal(int aviso) {
-        Bitmap bmp = Bitmap.createBitmap(PAINEL_W, PAINEL_H, Bitmap.Config.ARGB_8888);
+    // Chamado da rede, do "acordar o PC" e da animacao: um de cada vez
+    private synchronized void desenharPainelLocal(int aviso) {
+        avisoAtual = aviso;
+        if (painelBmp == null) {
+            painelBmp = Bitmap.createBitmap(PAINEL_W, PAINEL_H, Bitmap.Config.ARGB_8888);
+            painelDesdeMs = SystemClock.uptimeMillis();
+        }
+        Bitmap bmp = painelBmp;
+        bmp.eraseColor(Color.TRANSPARENT);
         Canvas c = new Canvas(bmp);
         // Texturas sobem de baixo para cima: desenha espelhado e a carga endireita
         c.translate(0f, PAINEL_H);
@@ -1352,13 +1387,11 @@ public class EstudioActivity extends Activity implements XrRenderer.RemoteListen
         // Idioma do \u00f3culos: portugu\u00eas, espanhol ou (o resto) ingl\u00eas
         String lingua = Locale.getDefault().getLanguage();
         // Fim de ano: luzes, neve e uma saudacao acima do titulo, nas datas e com as
-        // palavras do pais e do idioma do oculos (regras em Festas)
-        int festa = Festas.periodoHoje();
-        if (festa != Festas.NENHUMA) {
-            Locale local = Locale.getDefault();
-            String pais = Festas.pais(local);
-            desenharEnfeite(c, Festas.saudacao(festa, lingua, pais, local.getScript()),
-                    Festas.neve(pais));
+        // palavras do pais e do idioma do oculos (regras em Festas, desenho em Enfeite).
+        // Refeito a cada quadro: se o painel passar da meia-noite, a saudacao acompanha.
+        enfeite = Enfeite.hoje();
+        if (enfeite != null) {
+            enfeite.desenhar(new TelaCanvas(c), (SystemClock.uptimeMillis() - painelDesdeMs) / 1000.0);
         }
         p.setTextAlign(Paint.Align.CENTER);
         p.setColor(Color.WHITE);
@@ -1404,92 +1437,114 @@ public class EstudioActivity extends Activity implements XrRenderer.RemoteListen
         p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
         p.setTextSize(44);
         c.drawText("pop3d.quest", PAINEL_W / 2f, 578, p);
-        ByteBuffer buf = ByteBuffer.allocateDirect(PAINEL_W * PAINEL_H * 4)
-                .order(ByteOrder.nativeOrder());
+        ByteBuffer buf = painelBufs[painelVez];
+        if (buf == null) {
+            buf = ByteBuffer.allocateDirect(PAINEL_W * PAINEL_H * 4).order(ByteOrder.nativeOrder());
+            painelBufs[painelVez] = buf;
+        }
+        painelVez = (painelVez + 1) % painelBufs.length;
+        buf.clear();
         bmp.copyPixelsToBuffer(buf);
         buf.rewind();
-        bmp.recycle();
         painelPixels = buf;
         xr.remoteSetRawTexture(TEX_LOCAL, PAINEL_W, PAINEL_H, buf);
-    }
-
-    // Enfeite de fim de ano, desenhado por baixo do texto (posicoes em Festas)
-    private static void desenharEnfeite(Canvas c, String saudacao, boolean neve) {
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        // flocos de neve: seis bracos com dois galhinhos cada
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeCap(Paint.Cap.ROUND);
-        p.setColor(0x66FFFFFF);
-        for (float[] f : Festas.FLOCOS) {
-            float x = f[0], y = f[1], raio = f[2];
-            if (!neve) {
-                desenharEstrelinha(c, x, y, raio);
-                continue;
-            }
-            p.setStrokeWidth(Math.max(2f, raio / 8f));
-            for (int i = 0; i < 6; i++) {
-                double a = Math.PI / 3 * i;
-                float dx = (float) Math.cos(a), dy = (float) Math.sin(a);
-                c.drawLine(x, y, x + dx * raio, y + dy * raio, p);
-                float gx = x + dx * raio * 0.6f, gy = y + dy * raio * 0.6f, g = raio * 0.3f;
-                for (int lado = -1; lado <= 1; lado += 2) {
-                    double b = a + lado * Math.PI / 4;
-                    c.drawLine(gx, gy, gx + (float) Math.cos(b) * g, gy + (float) Math.sin(b) * g, p);
+        if (enfeite != null && !animando) {
+            principal.post(new Runnable() {
+                @Override
+                public void run() {
+                    animarEnfeite();
                 }
-            }
+            });
         }
-        // varal: o fio e as lampadas, cada uma com um brilho em volta
-        p.setStrokeWidth(3);
-        p.setColor(0xFF3B4A63);
-        Path fio = new Path();
-        for (int i = 0; i <= 120; i++) {
-            float t = i / 120f;
-            float x = Festas.VARAL_X0 + (Festas.VARAL_X1 - Festas.VARAL_X0) * t;
-            if (i == 0) {
-                fio.moveTo(x, Festas.varalY(t));
-            } else {
-                fio.lineTo(x, Festas.varalY(t));
-            }
-        }
-        c.drawPath(fio, p);
-        p.setStyle(Paint.Style.FILL);
-        for (int i = 0; i < Festas.LAMPADAS; i++) {
-            float t = (i + 0.5f) / Festas.LAMPADAS;
-            float x = Festas.VARAL_X0 + (Festas.VARAL_X1 - Festas.VARAL_X0) * t;
-            float y = Festas.varalY(t) + 9f;
-            int cor = Festas.CORES_LAMPADAS[i % Festas.CORES_LAMPADAS.length];
-            p.setColor((cor & 0x00FFFFFF) | 0x40000000);
-            c.drawCircle(x, y, 17f, p);
-            p.setColor(cor);
-            c.drawCircle(x, y, 8f, p);
-        }
-        // saudacao, em dourado, entre o varal e o titulo
-        p.setTextAlign(Paint.Align.CENTER);
-        p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-        p.setTextSize(40);
-        p.setColor(0xFFFFD166);
-        c.drawText(saudacao, PAINEL_W / 2f, 102, p);
     }
 
-    // Brilho de quatro pontas, dourado, no lugar do floco onde a neve nao e costume
-    private static void desenharEstrelinha(Canvas c, float x, float y, float raio) {
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setStyle(Paint.Style.FILL);
-        p.setColor(0x80FFD166);
-        Path estrela = new Path();
-        float dentro = raio * 0.28f;
-        for (int i = 0; i < 8; i++) {
-            double a = Math.PI / 4 * i;
-            float r = (i % 2 == 0) ? raio : dentro;
-            float px = x + (float) Math.cos(a) * r, py = y + (float) Math.sin(a) * r;
-            if (i == 0) {
-                estrela.moveTo(px, py);
-            } else {
-                estrela.lineTo(px, py);
-            }
+    // Animacao do enfeite: so com o painel a vista (sem camadas do PC), com o oculos
+    // na cabeca e com as animacoes do sistema ligadas
+    private boolean podeAnimar() {
+        return !pausado && xr != null && !recebeuCamadas && enfeite != null
+                && ValueAnimator.areAnimatorsEnabled();
+    }
+
+    private void animarEnfeite() {
+        if (!animando && podeAnimar()) {
+            animando = true;
+            principal.postDelayed(quadroEnfeite, 1000 / Enfeite.QUADROS_POR_S);
         }
-        estrela.close();
-        c.drawPath(estrela, p);
+    }
+
+    private final Runnable quadroEnfeite = new Runnable() {
+        @Override
+        public void run() {
+            if (!podeAnimar()) {
+                animando = false;
+                return;
+            }
+            // Durante a demonstracao o painel nao aparece: so espera ela acabar
+            if (demo == null) {
+                desenharPainelLocal(avisoAtual);
+            }
+            principal.postDelayed(this, demo == null ? 1000 / Enfeite.QUADROS_POR_S : 500);
+        }
+    };
+
+    // O Enfeite desenha por aqui no Canvas do painel
+    private static final class TelaCanvas implements Enfeite.Tela {
+        private final Canvas c;
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path caminho = new Path();
+
+        TelaCanvas(Canvas c) {
+            this.c = c;
+            p.setStrokeCap(Paint.Cap.ROUND);
+            p.setStrokeJoin(Paint.Join.ROUND);
+        }
+
+        private Path caminho(float[] xy, boolean fechar) {
+            caminho.rewind();
+            caminho.moveTo(xy[0], xy[1]);
+            for (int i = 2; i + 1 < xy.length; i += 2) {
+                caminho.lineTo(xy[i], xy[i + 1]);
+            }
+            if (fechar) {
+                caminho.close();
+            }
+            return caminho;
+        }
+
+        @Override
+        public void linha(float[] xy, float espessura, int cor) {
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(espessura);
+            p.setColor(cor);
+            c.drawPath(caminho(xy, false), p);
+        }
+
+        @Override
+        public void forma(float[] xy, int cor) {
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(cor);
+            c.drawPath(caminho(xy, true), p);
+        }
+
+        @Override
+        public void brilho(float x, float y, float raio, int cor) {
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0xFFFFFFFF);
+            p.setShader(new RadialGradient(x, y, raio, cor, cor & 0x00FFFFFF, Shader.TileMode.CLAMP));
+            c.drawCircle(x, y, raio, p);
+            p.setShader(null);
+        }
+
+        @Override
+        public void texto(String s, float x, float y, float tamanho, int cor) {
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(cor);
+            p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setTextSize(tamanho);
+            p.setLetterSpacing(0.02f);
+            c.drawText(s, x, y, p);
+        }
     }
 
     // in: cabeca em RIN_HEAD+1.. (pos, rot). O painel fica 1,5 m a frente da

@@ -52,8 +52,8 @@ public class FestasTest {
     public void japaoECoreia() {
         // Japao: Natal popular em 24 e 25; "yoi otoshi o" ate a virada; "akemashite" so a partir de 1/1
         assertEquals("メリークリスマス！", Festas.saudacao(Festas.periodo("JP", 12, 24), "ja", "JP", ""));
-        assertEquals("良いお年を！", Festas.saudacao(Festas.periodo("JP", 12, 28), "ja", "JP", ""));
-        assertEquals("良いお年を！", Festas.saudacao(Festas.periodo("JP", 12, 31), "ja", "JP", ""));
+        assertEquals("良いお年をお迎えください", Festas.saudacao(Festas.periodo("JP", 12, 28), "ja", "JP", ""));
+        assertEquals("良いお年をお迎えください", Festas.saudacao(Festas.periodo("JP", 12, 31), "ja", "JP", ""));
         assertEquals("あけましておめでとうございます", Festas.saudacao(Festas.periodo("JP", 1, 1), "ja", "JP", ""));
         // Coreia: Natal e feriado
         assertEquals("메리 크리스마스!", Festas.saudacao(Festas.periodo("KR", 12, 25), "ko", "KR", ""));
@@ -149,15 +149,20 @@ public class FestasTest {
     public void anoNovoNasPalavrasDeCadaLugar() {
         assertEquals("Feliz Ano Novo!", Festas.saudacao(Festas.ANO_NOVO, "pt", "BR", ""));
         assertEquals("Frohes neues Jahr!", Festas.saudacao(Festas.ANO_NOVO, "de", "AT", ""));
-        assertEquals("Guten Rutsch!", Festas.saudacao(Festas.VESPERA, "de", "DE", ""));
+        assertEquals("Guten Rutsch ins neue Jahr!", Festas.saudacao(Festas.VESPERA, "de", "DE", ""));
+        assertEquals("Buona fine e buon principio!", Festas.saudacao(Festas.VESPERA, "it", "IT", ""));
+        assertEquals("Buon anno!", Festas.saudacao(Festas.ANO_NOVO, "it", "IT", ""));
+        // ucraniano de hoje: "pryideshnim", nao o russismo "nastupaiuchym"
+        assertEquals("З прийдешнім Новим роком!", Festas.saudacao(Festas.VESPERA, "uk", "UA", ""));
         assertEquals("С Новым годом!",
                 Festas.saudacao(Festas.ANO_NOVO, "ru", "RU", ""));
         // japones: "akemashite omedetou" so depois da virada
-        assertEquals("良いお年を！", Festas.saudacao(Festas.FESTAS, "ja", "JP", ""));
-        assertEquals("良いお年を！", Festas.saudacao(Festas.VESPERA, "ja", "JP", ""));
+        assertEquals("良いお年をお迎えください", Festas.saudacao(Festas.FESTAS, "ja", "JP", ""));
+        assertEquals("良いお年をお迎えください", Festas.saudacao(Festas.VESPERA, "ja", "JP", ""));
         assertTrue(Festas.saudacao(Festas.ANO_NOVO, "ja", "JP", "").startsWith("あけまして"));
         // idioma fora da lista: ingles, como o resto do painel
-        assertEquals("Happy New Year!", Festas.saudacao(Festas.ANO_NOVO, "ar", "AE", ""));
+        assertEquals("Happy New Year!", Festas.saudacao(Festas.ANO_NOVO, "he", "IL", ""));
+        assertEquals("Happy New Year!", Festas.saudacao(Festas.ANO_NOVO, "th", "TH", ""));
     }
 
     @Test
@@ -175,24 +180,43 @@ public class FestasTest {
     }
 
     @Test
+    public void nordicosEOutrosIdiomasDaEuropa() {
+        assertEquals("God jul och gott nytt år!", Festas.saudacao(Festas.FESTAS, "sv", "SE", ""));
+        assertEquals("Glædelig jul!", Festas.saudacao(Festas.NATAL, "da", "DK", ""));
+        // noruegues chega como "nb" (bokmal), "nn" (nynorsk) ou o antigo "no"
+        assertEquals("Godt nyttår!", Festas.saudacao(Festas.ANO_NOVO, "nb", "NO", ""));
+        assertEquals("Godt nyttår!", Festas.saudacao(Festas.ANO_NOVO, "no", "NO", ""));
+        assertEquals("Hyvää joulua!", Festas.saudacao(Festas.NATAL, "fi", "FI", ""));
+        assertEquals("Wesołych Świąt!", Festas.saudacao(Festas.NATAL, "pl", "PL", ""));
+        assertEquals("Veselé Vánoce!", Festas.saudacao(Festas.NATAL, "cs", "CZ", ""));
+        assertEquals("Καλή χρονιά!", Festas.saudacao(Festas.ANO_NOVO, "el", "GR", ""));
+        assertEquals("Mutlu yıllar!", Festas.saudacao(Festas.VESPERA, "tr", "TR", ""));
+    }
+
+    @Test
+    public void arabeSemExclamacaoQueIriaParaOLadoErrado() {
+        for (int periodo = Festas.FESTAS; periodo <= Festas.NATAL; periodo++) {
+            String s = Festas.saudacao(periodo, "ar", "AE", "");
+            assertTrue(s, !s.contains("!"));
+        }
+        assertEquals("كل عام وأنتم بخير", Festas.saudacao(Festas.ANO_NOVO, "ar", "AE", ""));
+    }
+
+    @Test
+    public void indonesioPeloCodigoNovoEPeloAntigo() {
+        assertEquals("Selamat Tahun Baru!", Festas.saudacao(Festas.ANO_NOVO, "id", "ID", ""));
+        assertEquals("Selamat Tahun Baru!", Festas.saudacao(Festas.ANO_NOVO, "in", "ID", ""));
+    }
+
+    @Test
     public void todaSaudacaoCabeNoPainel() {
-        String[] linguas = {"pt", "es", "en", "fr", "de", "it", "nl", "sv", "hu", "uk", "ru", "ja", "ko", "zh"};
+        String[] linguas = {"pt", "es", "en", "fr", "de", "it", "nl", "sv", "da", "nb", "no", "nn", "fi", "pl",
+                "cs", "hu", "el", "tr", "uk", "ru", "id", "in", "ms", "ar", "ja", "ko", "zh"};
         for (String l : linguas) {
             for (int periodo = Festas.FESTAS; periodo <= Festas.NATAL; periodo++) {
                 String s = Festas.saudacao(periodo, l, "", "");
                 assertTrue(l, s != null && !s.isEmpty() && s.length() <= 30);
             }
-        }
-    }
-
-    @Test
-    public void varalFicaNoAltoDoPainel() {
-        for (int i = 0; i <= 100; i++) {
-            float y = Festas.varalY(i / 100f);
-            // abaixo da borda (8 px) e acima da saudacao (topo das letras perto de 70 px),
-            // contando a lampada que pende 9 px do fio e tem 8 px de raio
-            assertTrue(y >= Festas.VARAL_Y - 0.01f);
-            assertTrue(y + 9 + 8 < 72);
         }
     }
 }

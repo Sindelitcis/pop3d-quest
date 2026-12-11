@@ -1,13 +1,13 @@
 package com.limelight;
 
 import java.util.Arrays;
-import java.util.Calendar;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
 
 /**
- * Pop3D: enfeite de fim de ano do painel local ("Procurando o seu PC").
+ * Pop3D: datas e saudacoes do enfeite de fim de ano do painel local
+ * ("Procurando o seu PC"). O desenho fica em Enfeite.
  *
  * O Pop3D e usado no mundo todo, entao as datas vem do pais do oculos e a
  * saudacao vem do idioma dele, seguindo o costume de cada lugar:
@@ -118,15 +118,6 @@ final class Festas {
         return mes == 1 && dia <= fimJaneiro ? ANO_NOVO : NENHUMA;
     }
 
-    static int periodoHoje() {
-        if (!LIGADO) {
-            return NENHUMA;
-        }
-        Calendar hoje = Calendar.getInstance();
-        return periodo(pais(Locale.getDefault()), hoje.get(Calendar.MONTH) + 1,
-                hoje.get(Calendar.DAY_OF_MONTH));
-    }
-
     /** Pais do oculos; sem pais, quem usa portugues quase sempre esta no Brasil. */
     static String pais(Locale l) {
         String p = l.getCountry();
@@ -167,27 +158,62 @@ final class Festas {
                         "Joyeux Noël" + e}[i];
             }
             case "de":
-                return new String[] {"Frohe Feiertage!", "Guten Rutsch!", "Frohes neues Jahr!",
+                // no dia 31, o "bom escorregao" para o ano novo
+                return new String[] {"Frohe Feiertage!", "Guten Rutsch ins neue Jahr!", "Frohes neues Jahr!",
                         "Frohe Weihnachten!"}[i];
             case "it":
-                return new String[] {"Buone feste!", "Buon anno!", "Buon anno!", "Buon Natale!"}[i];
+                // no dia 31, "bom fim e bom comeco"
+                return new String[] {"Buone feste!", "Buona fine e buon principio!", "Buon anno!",
+                        "Buon Natale!"}[i];
             case "nl":
                 return new String[] {"Fijne feestdagen!", "Fijne jaarwisseling!", "Gelukkig nieuwjaar!",
                         "Fijne kerstdagen!"}[i];
             case "sv":
-                return new String[] {"God helg!", "Gott nytt år!", "Gott nytt år!", "God jul!"}[i];
+                return new String[] {"God jul och gott nytt år!", "Gott nytt år!", "Gott nytt år!",
+                        "God jul!"}[i];
+            case "da":
+                return new String[] {"God jul og godt nytår!", "Godt nytår!", "Godt nytår!", "Glædelig jul!"}[i];
+            case "nb":
+            case "no":
+            case "nn":
+                return new String[] {"God jul og godt nyttår!", "Godt nyttår!", "Godt nyttår!", "God jul!"}[i];
+            case "fi":
+                return new String[] {"Hyvää joulunaikaa!", "Hyvää uutta vuotta!", "Hyvää uutta vuotta!",
+                        "Hyvää joulua!"}[i];
+            case "pl":
+                return new String[] {"Wesołych Świąt!", "Szczęśliwego Nowego Roku!", "Szczęśliwego Nowego Roku!",
+                        "Wesołych Świąt!"}[i];
+            case "cs":
+                return new String[] {"Krásné svátky!", "Šťastný nový rok!", "Šťastný nový rok!",
+                        "Veselé Vánoce!"}[i];
             case "hu":
                 return new String[] {"Kellemes ünnepeket!", "Boldog új évet!", "Boldog új évet!",
                         "Boldog karácsonyt!"}[i];
+            case "el":
+                return new String[] {"Καλές γιορτές!", "Καλή χρονιά!", "Καλή χρονιά!", "Καλά Χριστούγεννα!"}[i];
+            case "tr":
+                // na Turquia, a festa e o Ano Novo; "Mutlu yillar" serve antes e depois da virada
+                return new String[] {"Mutlu yıllar!", "Mutlu yıllar!", "Mutlu yıllar!", "Mutlu Noeller!"}[i];
             case "uk":
-                return new String[] {"Щасливих свят!", "З наступаючим Новим роком!", "З Новим роком!",
+                // "prydeshnim" e o ucraniano de hoje para "o que vem" (no lugar de "nastupaiuchym")
+                return new String[] {"Щасливих свят!", "З прийдешнім Новим роком!", "З Новим роком!",
                         "З Різдвом Христовим!"}[i];
             case "ru":
                 return new String[] {"С наступающими праздниками!", "С наступающим Новым годом!",
                         "С Новым годом!", "С Рождеством!"}[i];
+            case "id":
+            case "in": // codigo antigo do indonesio no Java
+                return new String[] {"Selamat berlibur!", "Selamat Tahun Baru!", "Selamat Tahun Baru!",
+                        "Selamat Natal!"}[i];
+            case "ms":
+                return new String[] {"Selamat bercuti!", "Selamat Tahun Baru!", "Selamat Tahun Baru!",
+                        "Selamat Hari Natal!"}[i];
+            case "ar":
+                // Sem "!": no meio de texto da esquerda para a direita ele iria para o lado errado
+                return new String[] {"أعياد سعيدة", "كل عام وأنتم بخير", "كل عام وأنتم بخير", "ميلاد مجيد"}[i];
             case "ja":
                 // "Yoi otoshi o" ate 31/12; "akemashite omedetou" so depois da virada
-                return new String[] {"良いお年を！", "良いお年を！", "あけましておめでとうございます",
+                return new String[] {"良いお年をお迎えください", "良いお年をお迎えください", "あけましておめでとうございます",
                         "メリークリスマス！"}[i];
             case "ko":
                 return new String[] {"즐거운 연말 보내세요!", "새해 복 많이 받으세요!", "새해 복 많이 받으세요!",
@@ -216,23 +242,4 @@ final class Festas {
         }
         return "TW".equals(pais) || "HK".equals(pais) || "MO".equals(pais);
     }
-
-    // Varal de luzes no alto do painel: dois arcos presos nas pontas e no meio
-    // (a saudacao fica bem abaixo do ponto do meio, onde o fio esta mais alto)
-    static final float VARAL_X0 = 70f, VARAL_X1 = 1210f, VARAL_Y = 24f, VARAL_CAIDA = 30f;
-    static final int LAMPADAS = 18;
-    static final int[] CORES_LAMPADAS = { 0xFFFF5A5F, 0xFFFFD166, 0xFF7DE3A8, 0xFF7FB0FF };
-
-    /** Altura do fio no ponto t (0 a 1 de uma ponta a outra). */
-    static float varalY(float t) {
-        return VARAL_Y + VARAL_CAIDA * (float) Math.abs(Math.sin(2 * Math.PI * t));
-    }
-
-    // Flocos de neve (ou estrelinhas) {x, y, raio} nas margens, longe do texto
-    static final float[][] FLOCOS = {
-            { 72, 160, 26 }, { 1208, 160, 26 },
-            { 112, 300, 16 }, { 1168, 300, 16 },
-            { 92, 548, 30 }, { 1188, 548, 30 },
-            { 232, 602, 13 }, { 1048, 602, 13 },
-    };
 }
