@@ -11,12 +11,14 @@ import java.util.Set;
  *
  * O Pop3D e usado no mundo todo, entao as datas vem do pais do oculos e a
  * saudacao vem do idioma dele, seguindo o costume de cada lugar:
- * - na maioria dos paises: "boas festas" (sem presumir Natal) de 15 a 31 de
- *   dezembro e "feliz ano novo" de 1 a 6 de janeiro, com neve e luzes (a neve
- *   e enfeite de fim de ano ate onde e verao, como no Brasil);
+ * - na maioria dos paises: "boas festas" de 15 a 30 de dezembro, "feliz Natal"
+ *   na vespera e no dia de Natal (24 e 25), "feliz ano novo" de 31 de dezembro
+ *   a 6 de janeiro, com neve e luzes (a neve e enfeite de fim de ano ate onde e
+ *   verao, como no Brasil). Onde o Natal existe mas nao e a festa da maioria
+ *   (India, Indonesia, Tailandia...), "boas festas" segue no 24 e no 25;
  * - onde o Ano Novo e a grande festa do inverno (Russia, Turquia, Asia
  *   Central...): "feliz ano novo que vem" em dezembro e "feliz ano novo" ate 8
- *   de janeiro, que tambem cobre o Natal ortodoxo (7 de janeiro);
+ *   de janeiro; nos paises ortodoxos, "feliz Natal" em 7 de janeiro;
  * - onde o Natal nao faz parte do calendario: so a virada, de 31/12 a 2/1,
  *   com luzes e estrelinhas no lugar da neve;
  * - onde nem a virada e costume: nada.
@@ -29,7 +31,7 @@ final class Festas {
     static final boolean LIGADO = true;
 
     /** O que mostrar no dia. */
-    static final int NENHUMA = 0, FESTAS = 1, VESPERA = 2, ANO_NOVO = 3;
+    static final int NENHUMA = 0, FESTAS = 1, VESPERA = 2, ANO_NOVO = 3, NATAL = 4;
 
     /** Como cada pais passa o fim de ano. */
     static final int PADRAO = 0, ANO_NOVO_PRINCIPAL = 1, SO_VIRADA = 2, SEM_ENFEITE = 3;
@@ -50,6 +52,12 @@ final class Festas {
     // Natal ortodoxo em 7/1: a saudacao fica ate o dia 8
     private static final Set<String> NATAL_EM_JANEIRO = paises(
             "RU", "BY", "KZ", "KG", "RS", "ME", "MK", "GE");
+    // ... e onde a maioria e ortodoxa, "feliz Natal" no proprio dia 7
+    private static final Set<String> NATAL_ORTODOXO = paises("RU", "BY", "RS", "ME", "MK", "GE");
+    // O Natal de 25/12 existe (as vezes e feriado), mas nao e a festa da maioria:
+    // "boas festas" cabe, "feliz Natal" para todo mundo nao
+    private static final Set<String> NATAL_DE_POUCOS = paises(
+            "IN", "ID", "MY", "LK", "NP", "BT", "TH", "KH", "LA", "MM");
 
     private Festas() {
     }
@@ -79,12 +87,27 @@ final class Festas {
                     return VESPERA;
                 }
                 return mes == 1 && dia <= 2 ? ANO_NOVO : NENHUMA;
-            default:
+            case ANO_NOVO_PRINCIPAL:
                 if (mes == 12 && dia >= 15) {
-                    return tipo == ANO_NOVO_PRINCIPAL ? VESPERA : FESTAS;
+                    return VESPERA;
                 }
-                return mes == 1 && dia <= fimJaneiro ? ANO_NOVO : NENHUMA;
+                break;
+            default:
+                if (mes == 12 && (dia == 24 || dia == 25) && !NATAL_DE_POUCOS.contains(pais)) {
+                    return NATAL;
+                }
+                if (mes == 12 && dia == 31) {
+                    return VESPERA;
+                }
+                if (mes == 12 && dia >= 15) {
+                    return FESTAS;
+                }
+                break;
         }
+        if (mes == 1 && dia == 7 && NATAL_ORTODOXO.contains(pais)) {
+            return NATAL;
+        }
+        return mes == 1 && dia <= fimJaneiro ? ANO_NOVO : NENHUMA;
     }
 
     static int periodoHoje() {
@@ -121,60 +144,58 @@ final class Festas {
         if (periodo == NENHUMA) {
             return null;
         }
-        int i = periodo - FESTAS; // 0 festas, 1 vespera, 2 ano novo
+        // 0 boas festas, 1 vespera do ano novo, 2 ano novo, 3 Natal
+        int i = periodo - FESTAS;
         switch (lingua) {
             case "pt":
-                return new String[] {"Boas festas!", "Feliz Ano Novo!", "Feliz Ano Novo!"}[i];
+                return new String[] {"Boas festas!", "Feliz Ano Novo!", "Feliz Ano Novo!", "Feliz Natal!"}[i];
             case "es":
-                return new String[] {"¡Felices fiestas!", "¡Feliz Año Nuevo!",
-                        "¡Feliz Año Nuevo!"}[i];
+                return new String[] {"¡Felices fiestas!", "¡Feliz Año Nuevo!", "¡Feliz Año Nuevo!",
+                        "¡Feliz Navidad!"}[i];
             case "fr": {
                 // Na Franca, espaco fino antes do "!"; no Quebec, sem espaco
-                String e = "CA".equals(pais) ? "!" : " !";
-                return new String[] {"Joyeuses fêtes" + e, "Bonne fin d’année" + e,
-                        "Bonne année" + e}[i];
+                String e = "CA".equals(pais) ? "!" : "\u202f!";
+                return new String[] {"Joyeuses fêtes" + e, "Bonne fin d’année" + e, "Bonne année" + e,
+                        "Joyeux Noël" + e}[i];
             }
             case "de":
-                return new String[] {"Frohe Feiertage!", "Guten Rutsch!", "Frohes neues Jahr!"}[i];
+                return new String[] {"Frohe Feiertage!", "Guten Rutsch!", "Frohes neues Jahr!",
+                        "Frohe Weihnachten!"}[i];
             case "it":
-                return new String[] {"Buone feste!", "Buon anno!", "Buon anno!"}[i];
+                return new String[] {"Buone feste!", "Buon anno!", "Buon anno!", "Buon Natale!"}[i];
             case "nl":
-                return new String[] {"Fijne feestdagen!", "Fijne jaarwisseling!",
-                        "Gelukkig nieuwjaar!"}[i];
+                return new String[] {"Fijne feestdagen!", "Fijne jaarwisseling!", "Gelukkig nieuwjaar!",
+                        "Fijne kerstdagen!"}[i];
             case "sv":
-                return new String[] {"God helg!", "Gott nytt år!", "Gott nytt år!"}[i];
+                return new String[] {"God helg!", "Gott nytt år!", "Gott nytt år!", "God jul!"}[i];
             case "hu":
-                return new String[] {"Kellemes ünnepeket!", "Boldog új évet!",
-                        "Boldog új évet!"}[i];
+                return new String[] {"Kellemes ünnepeket!", "Boldog új évet!", "Boldog új évet!",
+                        "Boldog karácsonyt!"}[i];
             case "uk":
-                return new String[] {"Щасливих свят!",
-                        "З наступаючим Новим роком!",
-                        "З Новим роком!"}[i];
+                return new String[] {"Щасливих свят!", "З наступаючим Новим роком!", "З Новим роком!",
+                        "З Різдвом Христовим!"}[i];
             case "ru":
-                return new String[] {"С наступающими праздниками!",
-                        "С наступающим Новым годом!",
-                        "С Новым годом!"}[i];
+                return new String[] {"С наступающими праздниками!", "С наступающим Новым годом!",
+                        "С Новым годом!", "С Рождеством!"}[i];
             case "ja":
                 // "Yoi otoshi o" ate 31/12; "akemashite omedetou" so depois da virada
-                return new String[] {"良いお年を！", "良いお年を！",
-                        "あけましておめでとうございます"}[i];
+                return new String[] {"良いお年を！", "良いお年を！", "あけましておめでとうございます",
+                        "メリークリスマス！"}[i];
             case "ko":
-                return new String[] {"즐거운 연말 보내세요!",
-                        "새해 복 많이 받으세요!",
-                        "새해 복 많이 받으세요!"}[i];
+                return new String[] {"즐거운 연말 보내세요!", "새해 복 많이 받으세요!", "새해 복 많이 받으세요!",
+                        "메리 크리스마스!"}[i];
             case "zh":
                 if (chinesTradicional(pais, escrita)) {
-                    return new String[] {"佳節愉快！", "新年快樂！",
-                            "新年快樂！"}[i];
+                    return new String[] {"佳節愉快！", "新年快樂！", "新年快樂！", "聖誕快樂！"}[i];
                 }
                 // Na China continental, 1/1 e o "Yuandan"; "xinnian" lembra o Ano Novo chines
                 String novo = "CN".equals(pais) ? "元旦快乐！" : "新年快乐！";
-                return new String[] {"节日快乐！", novo, novo}[i];
+                return new String[] {"节日快乐！", novo, novo, "圣诞快乐！"}[i];
             default:
                 // Ingles: "Happy holidays" e dos EUA e do Canada; no resto, "Season's greetings"
                 String festas = "US".equals(pais) || "CA".equals(pais) || "PH".equals(pais)
                         ? "Happy holidays!" : "Season’s greetings!";
-                return new String[] {festas, "Happy New Year!", "Happy New Year!"}[i];
+                return new String[] {festas, "Happy New Year!", "Happy New Year!", "Merry Christmas!"}[i];
         }
     }
 
