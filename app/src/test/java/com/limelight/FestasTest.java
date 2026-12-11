@@ -38,6 +38,29 @@ public class FestasTest {
     }
 
     @Test
+    public void nasFilipinasEFelizNatalODezembroInteiro() {
+        assertEquals(Festas.NATAL, Festas.periodo("PH", 12, 1));
+        assertEquals(Festas.NATAL, Festas.periodo("PH", 12, 30));
+        assertEquals(Festas.VESPERA, Festas.periodo("PH", 12, 31));
+        assertEquals(Festas.ANO_NOVO, Festas.periodo("PH", 1, 6));
+        assertEquals("Merry Christmas!", Festas.saudacao(Festas.NATAL, "en", "PH", ""));
+        // nos outros paises dezembro so comeca no dia 15
+        assertEquals(Festas.NENHUMA, Festas.periodo("US", 12, 1));
+    }
+
+    @Test
+    public void japaoECoreia() {
+        // Japao: Natal popular em 24 e 25; "yoi otoshi o" ate a virada; "akemashite" so a partir de 1/1
+        assertEquals("メリークリスマス！", Festas.saudacao(Festas.periodo("JP", 12, 24), "ja", "JP", ""));
+        assertEquals("良いお年を！", Festas.saudacao(Festas.periodo("JP", 12, 28), "ja", "JP", ""));
+        assertEquals("良いお年を！", Festas.saudacao(Festas.periodo("JP", 12, 31), "ja", "JP", ""));
+        assertEquals("あけましておめでとうございます", Festas.saudacao(Festas.periodo("JP", 1, 1), "ja", "JP", ""));
+        // Coreia: Natal e feriado
+        assertEquals("메리 크리스마스!", Festas.saudacao(Festas.periodo("KR", 12, 25), "ko", "KR", ""));
+        assertEquals("새해 복 많이 받으세요!", Festas.saudacao(Festas.periodo("KR", 1, 1), "ko", "KR", ""));
+    }
+
+    @Test
     public void ondeONatalNaoEDaMaioriaBoasFestasNoLugarDeFelizNatal() {
         assertEquals(Festas.FESTAS, Festas.periodo("IN", 12, 25));
         assertEquals(Festas.FESTAS, Festas.periodo("ID", 12, 24));

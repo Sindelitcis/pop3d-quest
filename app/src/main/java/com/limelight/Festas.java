@@ -16,6 +16,8 @@ import java.util.Set;
  *   a 6 de janeiro, com neve e luzes (a neve e enfeite de fim de ano ate onde e
  *   verao, como no Brasil). Onde o Natal existe mas nao e a festa da maioria
  *   (India, Indonesia, Tailandia...), "boas festas" segue no 24 e no 25;
+ *   Nas Filipinas, onde a epoca de Natal e a maior do ano, "feliz Natal" vale
+ *   de 1 a 30 de dezembro;
  * - onde o Ano Novo e a grande festa do inverno (Russia, Turquia, Asia
  *   Central...): "feliz ano novo que vem" em dezembro e "feliz ano novo" ate 8
  *   de janeiro; nos paises ortodoxos, "feliz Natal" em 7 de janeiro;
@@ -58,6 +60,9 @@ final class Festas {
     // "boas festas" cabe, "feliz Natal" para todo mundo nao
     private static final Set<String> NATAL_DE_POUCOS = paises(
             "IN", "ID", "MY", "LK", "NP", "BT", "TH", "KH", "LA", "MM");
+    // Natal como a grande festa do ano, o mes inteiro (nas Filipinas a epoca de
+    // Natal comeca em setembro): "feliz Natal" de 1 a 30 de dezembro
+    private static final Set<String> NATAL_O_MES_TODO = paises("PH");
 
     private Festas() {
     }
@@ -93,6 +98,9 @@ final class Festas {
                 }
                 break;
             default:
+                if (mes == 12 && dia <= 30 && NATAL_O_MES_TODO.contains(pais)) {
+                    return NATAL;
+                }
                 if (mes == 12 && (dia == 24 || dia == 25) && !NATAL_DE_POUCOS.contains(pais)) {
                     return NATAL;
                 }
@@ -193,7 +201,7 @@ final class Festas {
                 return new String[] {"节日快乐！", novo, novo, "圣诞快乐！"}[i];
             default:
                 // Ingles: "Happy holidays" e dos EUA e do Canada; no resto, "Season's greetings"
-                String festas = "US".equals(pais) || "CA".equals(pais) || "PH".equals(pais)
+                String festas = "US".equals(pais) || "CA".equals(pais)
                         ? "Happy holidays!" : "Season’s greetings!";
                 return new String[] {festas, "Happy New Year!", "Happy New Year!", "Merry Christmas!"}[i];
         }
