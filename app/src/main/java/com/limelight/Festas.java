@@ -1,12 +1,26 @@
 package com.limelight;
 
+import java.util.Arrays;
 import java.util.Calendar;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
 
 /**
  * Pop3D: enfeite de fim de ano do painel local ("Procurando o seu PC").
- * De 15 de dezembro a 6 de janeiro o painel ganha um varal de luzes, flocos de
- * neve e uma saudacao; no resto do ano ele fica como sempre foi. A data e a do
- * proprio oculos, entao o enfeite some sozinho sem precisar de outra versao.
+ *
+ * O Pop3D e usado no mundo todo, entao as datas vem do pais do oculos e a
+ * saudacao vem do idioma dele, seguindo o costume de cada lugar:
+ * - na maioria dos paises: "boas festas" (sem presumir Natal) de 15 a 31 de
+ *   dezembro e "feliz ano novo" de 1 a 6 de janeiro, com neve e luzes (a neve
+ *   e enfeite de fim de ano ate onde e verao, como no Brasil);
+ * - onde o Ano Novo e a grande festa do inverno (Russia, Turquia, Asia
+ *   Central...): "feliz ano novo que vem" em dezembro e "feliz ano novo" ate 8
+ *   de janeiro, que tambem cobre o Natal ortodoxo (7 de janeiro);
+ * - onde o Natal nao faz parte do calendario: so a virada, de 31/12 a 2/1,
+ *   com luzes e estrelinhas no lugar da neve;
+ * - onde nem a virada e costume: nada.
+ * A data e a do proprio oculos, entao o enfeite some sozinho.
  *
  * Java puro (sem Android) para dar para testar em FestasTest.
  */
@@ -14,20 +28,63 @@ final class Festas {
     /** Liga/desliga geral: false tira o enfeite sem mexer em mais nada. */
     static final boolean LIGADO = true;
 
-    static final int NENHUMA = 0, NATAL = 1, ANO_NOVO = 2;
+    /** O que mostrar no dia. */
+    static final int NENHUMA = 0, FESTAS = 1, VESPERA = 2, ANO_NOVO = 3;
+
+    /** Como cada pais passa o fim de ano. */
+    static final int PADRAO = 0, ANO_NOVO_PRINCIPAL = 1, SO_VIRADA = 2, SEM_ENFEITE = 3;
+
+    private static Set<String> paises(String... p) {
+        return new HashSet<>(Arrays.asList(p));
+    }
+
+    // Ano Novo e a festa principal do inverno (e o Natal, quando ha, e o ortodoxo de 7/1)
+    private static final Set<String> ANO_NOVO_PRINCIPAL_PAISES = paises(
+            "RU", "BY", "KZ", "KG", "UZ", "TJ", "TM", "AZ", "AM", "MN", "TR");
+    // Natal em 25/12 nao e feriado nem costume; a virada do ano e lembrada
+    private static final Set<String> SO_VIRADA_PAISES = paises(
+            "SA", "AE", "BH", "KW", "OM", "QA", "YE", "EG", "LY", "DZ", "MA", "TN", "MR",
+            "SD", "SO", "PK", "BD", "MV", "BN", "IL", "CN");
+    // Nem o Natal de 25/12 nem a virada de 1/1 sao costume
+    private static final Set<String> SEM_ENFEITE_PAISES = paises("IR", "AF", "ET");
+    // Natal ortodoxo em 7/1: a saudacao fica ate o dia 8
+    private static final Set<String> NATAL_EM_JANEIRO = paises(
+            "RU", "BY", "KZ", "KG", "RS", "ME", "MK", "GE");
 
     private Festas() {
     }
 
-    /** mes de 1 a 12, dia de 1 a 31. */
-    static int periodo(int mes, int dia) {
-        if (mes == 12 && dia >= 15 && dia <= 25) {
-            return NATAL;
+    static int tipo(String pais) {
+        if (ANO_NOVO_PRINCIPAL_PAISES.contains(pais)) {
+            return ANO_NOVO_PRINCIPAL;
         }
-        if ((mes == 12 && dia >= 26) || (mes == 1 && dia <= 6)) {
-            return ANO_NOVO;
+        if (SO_VIRADA_PAISES.contains(pais)) {
+            return SO_VIRADA;
         }
-        return NENHUMA;
+        if (SEM_ENFEITE_PAISES.contains(pais)) {
+            return SEM_ENFEITE;
+        }
+        return PADRAO;
+    }
+
+    /** pais em duas letras maiusculas (vazio se o oculos nao informa); mes de 1 a 12. */
+    static int periodo(String pais, int mes, int dia) {
+        int tipo = tipo(pais);
+        int fimJaneiro = NATAL_EM_JANEIRO.contains(pais) ? 8 : 6;
+        switch (tipo) {
+            case SEM_ENFEITE:
+                return NENHUMA;
+            case SO_VIRADA:
+                if (mes == 12 && dia == 31) {
+                    return VESPERA;
+                }
+                return mes == 1 && dia <= 2 ? ANO_NOVO : NENHUMA;
+            default:
+                if (mes == 12 && dia >= 15) {
+                    return tipo == ANO_NOVO_PRINCIPAL ? VESPERA : FESTAS;
+                }
+                return mes == 1 && dia <= fimJaneiro ? ANO_NOVO : NENHUMA;
+        }
     }
 
     static int periodoHoje() {
@@ -35,19 +92,100 @@ final class Festas {
             return NENHUMA;
         }
         Calendar hoje = Calendar.getInstance();
-        return periodo(hoje.get(Calendar.MONTH) + 1, hoje.get(Calendar.DAY_OF_MONTH));
+        return periodo(pais(Locale.getDefault()), hoje.get(Calendar.MONTH) + 1,
+                hoje.get(Calendar.DAY_OF_MONTH));
     }
 
-    /** Idioma do oculos: portugues, espanhol ou (o resto) ingles, como o resto do painel. */
-    static String saudacao(int periodo, String lingua) {
-        boolean pt = "pt".equals(lingua), es = "es".equals(lingua);
-        if (periodo == NATAL) {
-            return pt ? "Boas festas!" : es ? "¡Felices fiestas!" : "Happy holidays!";
+    /** Pais do oculos; sem pais, quem usa portugues quase sempre esta no Brasil. */
+    static String pais(Locale l) {
+        String p = l.getCountry();
+        if (p.isEmpty() && "pt".equals(l.getLanguage())) {
+            return "BR";
         }
-        if (periodo == ANO_NOVO) {
-            return pt ? "Feliz Ano Novo!" : es ? "¡Feliz Año Nuevo!" : "Happy New Year!";
+        return p;
+    }
+
+    /**
+     * Neve onde ela faz parte do enfeite de fim de ano, inclusive onde e verao
+     * (Papai Noel e neve no Brasil). Onde so a virada e lembrada, estrelinhas.
+     */
+    static boolean neve(String pais) {
+        return tipo(pais) != SO_VIRADA;
+    }
+
+    /**
+     * Saudacao no idioma do oculos. Idiomas fora da lista ficam em ingles, como
+     * o resto do painel. escrita e o script do Locale ("Hans"/"Hant"), para o chines.
+     */
+    static String saudacao(int periodo, String lingua, String pais, String escrita) {
+        if (periodo == NENHUMA) {
+            return null;
         }
-        return null;
+        int i = periodo - FESTAS; // 0 festas, 1 vespera, 2 ano novo
+        switch (lingua) {
+            case "pt":
+                return new String[] {"Boas festas!", "Feliz Ano Novo!", "Feliz Ano Novo!"}[i];
+            case "es":
+                return new String[] {"¡Felices fiestas!", "¡Feliz Año Nuevo!",
+                        "¡Feliz Año Nuevo!"}[i];
+            case "fr": {
+                // Na Franca, espaco fino antes do "!"; no Quebec, sem espaco
+                String e = "CA".equals(pais) ? "!" : " !";
+                return new String[] {"Joyeuses fêtes" + e, "Bonne fin d’année" + e,
+                        "Bonne année" + e}[i];
+            }
+            case "de":
+                return new String[] {"Frohe Feiertage!", "Guten Rutsch!", "Frohes neues Jahr!"}[i];
+            case "it":
+                return new String[] {"Buone feste!", "Buon anno!", "Buon anno!"}[i];
+            case "nl":
+                return new String[] {"Fijne feestdagen!", "Fijne jaarwisseling!",
+                        "Gelukkig nieuwjaar!"}[i];
+            case "sv":
+                return new String[] {"God helg!", "Gott nytt år!", "Gott nytt år!"}[i];
+            case "hu":
+                return new String[] {"Kellemes ünnepeket!", "Boldog új évet!",
+                        "Boldog új évet!"}[i];
+            case "uk":
+                return new String[] {"Щасливих свят!",
+                        "З наступаючим Новим роком!",
+                        "З Новим роком!"}[i];
+            case "ru":
+                return new String[] {"С наступающими праздниками!",
+                        "С наступающим Новым годом!",
+                        "С Новым годом!"}[i];
+            case "ja":
+                // "Yoi otoshi o" ate 31/12; "akemashite omedetou" so depois da virada
+                return new String[] {"良いお年を！", "良いお年を！",
+                        "あけましておめでとうございます"}[i];
+            case "ko":
+                return new String[] {"즐거운 연말 보내세요!",
+                        "새해 복 많이 받으세요!",
+                        "새해 복 많이 받으세요!"}[i];
+            case "zh":
+                if (chinesTradicional(pais, escrita)) {
+                    return new String[] {"佳節愉快！", "新年快樂！",
+                            "新年快樂！"}[i];
+                }
+                // Na China continental, 1/1 e o "Yuandan"; "xinnian" lembra o Ano Novo chines
+                String novo = "CN".equals(pais) ? "元旦快乐！" : "新年快乐！";
+                return new String[] {"节日快乐！", novo, novo}[i];
+            default:
+                // Ingles: "Happy holidays" e dos EUA e do Canada; no resto, "Season's greetings"
+                String festas = "US".equals(pais) || "CA".equals(pais) || "PH".equals(pais)
+                        ? "Happy holidays!" : "Season’s greetings!";
+                return new String[] {festas, "Happy New Year!", "Happy New Year!"}[i];
+        }
+    }
+
+    static boolean chinesTradicional(String pais, String escrita) {
+        if ("Hant".equals(escrita)) {
+            return true;
+        }
+        if ("Hans".equals(escrita)) {
+            return false;
+        }
+        return "TW".equals(pais) || "HK".equals(pais) || "MO".equals(pais);
     }
 
     // Varal de luzes no alto do painel: dois arcos presos nas pontas e no meio
@@ -61,7 +199,7 @@ final class Festas {
         return VARAL_Y + VARAL_CAIDA * (float) Math.abs(Math.sin(2 * Math.PI * t));
     }
 
-    // Flocos de neve {x, y, raio} nas margens, longe das linhas de texto
+    // Flocos de neve (ou estrelinhas) {x, y, raio} nas margens, longe do texto
     static final float[][] FLOCOS = {
             { 72, 160, 26 }, { 1208, 160, 26 },
             { 112, 300, 16 }, { 1168, 300, 16 },

@@ -1351,10 +1351,14 @@ public class EstudioActivity extends Activity implements XrRenderer.RemoteListen
         p.setStyle(Paint.Style.FILL);
         // Idioma do \u00f3culos: portugu\u00eas, espanhol ou (o resto) ingl\u00eas
         String lingua = Locale.getDefault().getLanguage();
-        // Fim de ano (15/12 a 06/01): luzes, neve e uma saudacao acima do titulo
+        // Fim de ano: luzes, neve e uma saudacao acima do titulo, nas datas e com as
+        // palavras do pais e do idioma do oculos (regras em Festas)
         int festa = Festas.periodoHoje();
         if (festa != Festas.NENHUMA) {
-            desenharEnfeite(c, Festas.saudacao(festa, lingua));
+            Locale local = Locale.getDefault();
+            String pais = Festas.pais(local);
+            desenharEnfeite(c, Festas.saudacao(festa, lingua, pais, local.getScript()),
+                    Festas.neve(pais));
         }
         p.setTextAlign(Paint.Align.CENTER);
         p.setColor(Color.WHITE);
@@ -1410,7 +1414,7 @@ public class EstudioActivity extends Activity implements XrRenderer.RemoteListen
     }
 
     // Enfeite de fim de ano, desenhado por baixo do texto (posicoes em Festas)
-    private static void desenharEnfeite(Canvas c, String saudacao) {
+    private static void desenharEnfeite(Canvas c, String saudacao, boolean neve) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         // flocos de neve: seis bracos com dois galhinhos cada
         p.setStyle(Paint.Style.STROKE);
@@ -1418,6 +1422,10 @@ public class EstudioActivity extends Activity implements XrRenderer.RemoteListen
         p.setColor(0x66FFFFFF);
         for (float[] f : Festas.FLOCOS) {
             float x = f[0], y = f[1], raio = f[2];
+            if (!neve) {
+                desenharEstrelinha(c, x, y, raio);
+                continue;
+            }
             p.setStrokeWidth(Math.max(2f, raio / 8f));
             for (int i = 0; i < 6; i++) {
                 double a = Math.PI / 3 * i;
@@ -1461,6 +1469,27 @@ public class EstudioActivity extends Activity implements XrRenderer.RemoteListen
         p.setTextSize(40);
         p.setColor(0xFFFFD166);
         c.drawText(saudacao, PAINEL_W / 2f, 102, p);
+    }
+
+    // Brilho de quatro pontas, dourado, no lugar do floco onde a neve nao e costume
+    private static void desenharEstrelinha(Canvas c, float x, float y, float raio) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0x80FFD166);
+        Path estrela = new Path();
+        float dentro = raio * 0.28f;
+        for (int i = 0; i < 8; i++) {
+            double a = Math.PI / 4 * i;
+            float r = (i % 2 == 0) ? raio : dentro;
+            float px = x + (float) Math.cos(a) * r, py = y + (float) Math.sin(a) * r;
+            if (i == 0) {
+                estrela.moveTo(px, py);
+            } else {
+                estrela.lineTo(px, py);
+            }
+        }
+        estrela.close();
+        c.drawPath(estrela, p);
     }
 
     // in: cabeca em RIN_HEAD+1.. (pos, rot). O painel fica 1,5 m a frente da

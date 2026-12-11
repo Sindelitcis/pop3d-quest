@@ -2,44 +2,131 @@ package com.limelight;
 
 import org.junit.Test;
 
+import java.util.Locale;
+
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class FestasTest {
     @Test
     public void foraDaEpocaNadaMuda() {
-        assertEquals(Festas.NENHUMA, Festas.periodo(12, 14));
-        assertEquals(Festas.NENHUMA, Festas.periodo(1, 7));
-        assertEquals(Festas.NENHUMA, Festas.periodo(6, 15));
-        assertEquals(Festas.NENHUMA, Festas.periodo(11, 30));
-        assertNull(Festas.saudacao(Festas.NENHUMA, "pt"));
+        assertEquals(Festas.NENHUMA, Festas.periodo("BR", 12, 14));
+        assertEquals(Festas.NENHUMA, Festas.periodo("BR", 1, 7));
+        assertEquals(Festas.NENHUMA, Festas.periodo("US", 6, 15));
+        assertNull(Festas.saudacao(Festas.NENHUMA, "pt", "BR", ""));
     }
 
     @Test
-    public void natalVaiDe15A25DeDezembro() {
-        assertEquals(Festas.NATAL, Festas.periodo(12, 15));
-        assertEquals(Festas.NATAL, Festas.periodo(12, 24));
-        assertEquals(Festas.NATAL, Festas.periodo(12, 25));
+    public void naMaioriaDosPaisesFestasEmDezembroEAnoNovoEmJaneiro() {
+        assertEquals(Festas.FESTAS, Festas.periodo("BR", 12, 15));
+        assertEquals(Festas.FESTAS, Festas.periodo("US", 12, 25));
+        assertEquals(Festas.FESTAS, Festas.periodo("DE", 12, 31));
+        assertEquals(Festas.ANO_NOVO, Festas.periodo("BR", 1, 1));
+        assertEquals(Festas.ANO_NOVO, Festas.periodo("FR", 1, 6));
+        assertEquals(Festas.NENHUMA, Festas.periodo("FR", 1, 7));
+        // sem pais informado vale a regra geral
+        assertEquals(Festas.FESTAS, Festas.periodo("", 12, 20));
     }
 
     @Test
-    public void anoNovoVaiDe26DeDezembroA6DeJaneiro() {
-        assertEquals(Festas.ANO_NOVO, Festas.periodo(12, 26));
-        assertEquals(Festas.ANO_NOVO, Festas.periodo(12, 31));
-        assertEquals(Festas.ANO_NOVO, Festas.periodo(1, 1));
-        assertEquals(Festas.ANO_NOVO, Festas.periodo(1, 6));
+    public void ondeOAnoNovoEAFestaPrincipalDezembroJaEDeAnoNovo() {
+        assertEquals(Festas.VESPERA, Festas.periodo("RU", 12, 20));
+        assertEquals(Festas.VESPERA, Festas.periodo("TR", 12, 31));
+        assertEquals(Festas.ANO_NOVO, Festas.periodo("RU", 1, 1));
     }
 
     @Test
-    public void saudacaoNoIdiomaDoOculos() {
-        assertEquals("Boas festas!", Festas.saudacao(Festas.NATAL, "pt"));
-        assertEquals("¡Felices fiestas!", Festas.saudacao(Festas.NATAL, "es"));
-        assertEquals("Happy holidays!", Festas.saudacao(Festas.NATAL, "en"));
-        assertEquals("Feliz Ano Novo!", Festas.saudacao(Festas.ANO_NOVO, "pt"));
-        assertEquals("¡Feliz Año Nuevo!", Festas.saudacao(Festas.ANO_NOVO, "es"));
-        // qualquer outro idioma fica em ingles, como o resto do painel
-        assertEquals("Happy New Year!", Festas.saudacao(Festas.ANO_NOVO, "ja"));
+    public void natalOrtodoxoEm7DeJaneiroEstendeAteODia8() {
+        assertEquals(Festas.ANO_NOVO, Festas.periodo("RU", 1, 7));
+        assertEquals(Festas.ANO_NOVO, Festas.periodo("RS", 1, 8));
+        assertEquals(Festas.NENHUMA, Festas.periodo("RS", 1, 9));
+        // a Ucrania passou o Natal para 25/12
+        assertEquals(Festas.NENHUMA, Festas.periodo("UA", 1, 7));
+    }
+
+    @Test
+    public void ondeONatalNaoECostumeSoAVirada() {
+        assertEquals(Festas.NENHUMA, Festas.periodo("AE", 12, 25));
+        assertEquals(Festas.VESPERA, Festas.periodo("AE", 12, 31));
+        assertEquals(Festas.ANO_NOVO, Festas.periodo("CN", 1, 1));
+        assertEquals(Festas.ANO_NOVO, Festas.periodo("IL", 1, 2));
+        assertEquals(Festas.NENHUMA, Festas.periodo("IL", 1, 3));
+    }
+
+    @Test
+    public void ondeNemAViradaECostumeNada() {
+        assertEquals(Festas.NENHUMA, Festas.periodo("IR", 12, 31));
+        assertEquals(Festas.NENHUMA, Festas.periodo("IR", 1, 1));
+        assertEquals(Festas.NENHUMA, Festas.periodo("ET", 1, 1));
+    }
+
+    @Test
+    public void neveEPeloCostumeNaoPeloClima() {
+        // Papai Noel e neve no verao do Brasil e da Australia
+        assertTrue(Festas.neve("BR"));
+        assertTrue(Festas.neve("AU"));
+        assertTrue(Festas.neve("RU"));
+        // onde so a virada e lembrada, estrelinhas
+        assertFalse(Festas.neve("AE"));
+        assertFalse(Festas.neve("CN"));
+    }
+
+    @Test
+    public void semPaisPortuguesEBrasil() {
+        assertEquals("BR", Festas.pais(Locale.forLanguageTag("pt")));
+        assertEquals("PT", Festas.pais(Locale.forLanguageTag("pt-PT")));
+        assertEquals("", Festas.pais(Locale.forLanguageTag("en")));
+    }
+
+    @Test
+    public void saudacaoNeutraSemPresumirNatal() {
+        assertEquals("Boas festas!", Festas.saudacao(Festas.FESTAS, "pt", "BR", ""));
+        assertEquals("¡Felices fiestas!", Festas.saudacao(Festas.FESTAS, "es", "MX", ""));
+        assertEquals("Happy holidays!", Festas.saudacao(Festas.FESTAS, "en", "US", ""));
+        assertEquals("Season’s greetings!", Festas.saudacao(Festas.FESTAS, "en", "GB", ""));
+        assertEquals("Frohe Feiertage!", Festas.saudacao(Festas.FESTAS, "de", "DE", ""));
+    }
+
+    @Test
+    public void anoNovoNasPalavrasDeCadaLugar() {
+        assertEquals("Feliz Ano Novo!", Festas.saudacao(Festas.ANO_NOVO, "pt", "BR", ""));
+        assertEquals("Frohes neues Jahr!", Festas.saudacao(Festas.ANO_NOVO, "de", "AT", ""));
+        assertEquals("Guten Rutsch!", Festas.saudacao(Festas.VESPERA, "de", "DE", ""));
+        assertEquals("С Новым годом!",
+                Festas.saudacao(Festas.ANO_NOVO, "ru", "RU", ""));
+        // japones: "akemashite omedetou" so depois da virada
+        assertEquals("良いお年を！", Festas.saudacao(Festas.FESTAS, "ja", "JP", ""));
+        assertEquals("良いお年を！", Festas.saudacao(Festas.VESPERA, "ja", "JP", ""));
+        assertTrue(Festas.saudacao(Festas.ANO_NOVO, "ja", "JP", "").startsWith("あけまして"));
+        // idioma fora da lista: ingles, como o resto do painel
+        assertEquals("Happy New Year!", Festas.saudacao(Festas.ANO_NOVO, "ar", "AE", ""));
+    }
+
+    @Test
+    public void francesComEspacoFinoMenosNoQuebec() {
+        assertEquals("Bonne année !", Festas.saudacao(Festas.ANO_NOVO, "fr", "FR", ""));
+        assertEquals("Bonne année!", Festas.saudacao(Festas.ANO_NOVO, "fr", "CA", ""));
+    }
+
+    @Test
+    public void chinesSimplificadoETradicional() {
+        assertEquals("元旦快乐！", Festas.saudacao(Festas.ANO_NOVO, "zh", "CN", ""));
+        assertEquals("新年快乐！", Festas.saudacao(Festas.ANO_NOVO, "zh", "SG", "Hans"));
+        assertEquals("新年快樂！", Festas.saudacao(Festas.ANO_NOVO, "zh", "TW", ""));
+        assertEquals("佳節愉快！", Festas.saudacao(Festas.FESTAS, "zh", "HK", ""));
+    }
+
+    @Test
+    public void todaSaudacaoCabeNoPainel() {
+        String[] linguas = {"pt", "es", "en", "fr", "de", "it", "nl", "sv", "hu", "uk", "ru", "ja", "ko", "zh"};
+        for (String l : linguas) {
+            for (int periodo = Festas.FESTAS; periodo <= Festas.ANO_NOVO; periodo++) {
+                String s = Festas.saudacao(periodo, l, "", "");
+                assertTrue(l, s != null && !s.isEmpty() && s.length() <= 30);
+            }
+        }
     }
 
     @Test
