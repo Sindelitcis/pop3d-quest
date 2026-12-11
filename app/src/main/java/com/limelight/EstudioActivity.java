@@ -1272,9 +1272,10 @@ public class EstudioActivity extends Activity implements XrRenderer.RemoteListen
     // ------------------------------------------------------------------
     // Painel local "Procurando o seu PC"
 
-    private static final int PAINEL_W = 1280;
-    private static final int PAINEL_H = 640;
-    private static final int AVISO_GATILHO = 0, AVISO_ABRINDO = 1, AVISO_SEM_RESPOSTA = 2;
+    private static final int PAINEL_W = PainelLocal.W;
+    private static final int PAINEL_H = PainelLocal.H;
+    private static final int AVISO_GATILHO = PainelLocal.AVISO_GATILHO, AVISO_ABRINDO = PainelLocal.AVISO_ABRINDO,
+            AVISO_SEM_RESPOSTA = PainelLocal.AVISO_SEM_RESPOSTA;
     private boolean gatilhoAntes;
     private volatile long acordouMs;
 
@@ -1340,70 +1341,8 @@ public class EstudioActivity extends Activity implements XrRenderer.RemoteListen
         // Texturas sobem de baixo para cima: desenha espelhado e a carga endireita
         c.translate(0f, PAINEL_H);
         c.scale(1f, -1f);
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setColor(0xEE141C2B);
-        RectF r = new RectF(8, 8, PAINEL_W - 8, PAINEL_H - 8);
-        c.drawRoundRect(r, 48, 48, p);
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(6);
-        p.setColor(0xFF4F8CFF);
-        c.drawRoundRect(r, 48, 48, p);
-        p.setStyle(Paint.Style.FILL);
-        // Idioma do \u00f3culos: portugu\u00eas, espanhol ou (o resto) ingl\u00eas
-        String lingua = Locale.getDefault().getLanguage();
-        // Fim de ano: luzes, neve e uma saudacao acima do titulo, nas datas e com as
-        // palavras do pais e do idioma do oculos (regras em Festas)
-        int festa = Festas.periodoHoje();
-        if (festa != Festas.NENHUMA) {
-            Locale local = Locale.getDefault();
-            String pais = Festas.pais(local);
-            desenharEnfeite(c, Festas.saudacao(festa, lingua, pais, local.getScript()),
-                    Festas.neve(pais));
-        }
-        p.setTextAlign(Paint.Align.CENTER);
-        p.setColor(Color.WHITE);
-        p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-        String[] t = "pt".equals(lingua)
-                ? new String[] {"Procurando o seu PC\u2026", "Abra o Pop3D no computador (mesmo Wi-Fi)",
-                                "Ainda n\u00e3o tem? Baixe gr\u00e1tis em:",
-                                "Aperte o gatilho para abrir o Pop3D no PC",
-                                "Abrindo o Pop3D no PC\u2026 aguarde",
-                                "O PC n\u00e3o respondeu: ligue o PC e abra o Pop3D nele",
-                                "Bot\u00e3o A: ver uma demonstra\u00e7\u00e3o em 3D"}
-                : "es".equals(lingua)
-                ? new String[] {"Buscando tu PC\u2026", "Abre Pop3D en la computadora (misma Wi-Fi)",
-                                "\u00bfA\u00fan no lo tienes? Desc\u00e1rgalo gratis en:",
-                                "Aprieta el gatillo para abrir Pop3D en la PC",
-                                "Abriendo Pop3D en la PC\u2026 espera",
-                                "La PC no respondi\u00f3: enci\u00e9ndela y abre Pop3D en ella",
-                                "Bot\u00f3n A: ver una demostraci\u00f3n en 3D"}
-                : new String[] {"Looking for your PC\u2026", "Open Pop3D on your computer (same Wi-Fi)",
-                                "Don't have it yet? Get it free at:",
-                                "Press the trigger to open Pop3D on your PC",
-                                "Opening Pop3D on your PC\u2026 please wait",
-                                "Your PC didn't answer: turn it on and open Pop3D there",
-                                "Button A: watch a 3D demo"};
-        p.setTextSize(88);
-        c.drawText(t[0], PAINEL_W / 2f, 190, p);
-        p.setTypeface(Typeface.DEFAULT);
-        p.setColor(0xFFC9D4EA);
-        p.setTextSize(46);
-        c.drawText(t[1], PAINEL_W / 2f, 280, p);
-        // o que fazer agora (aperte o gatilho / abrindo / sem resposta), em destaque
-        p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-        p.setColor(aviso == AVISO_SEM_RESPOSTA ? 0xFFFFB86B : (aviso == AVISO_ABRINDO ? 0xFF7DE3A8 : 0xFFFFFFFF));
-        p.setTextSize(44);
-        c.drawText(t[3 + aviso], PAINEL_W / 2f, 370, p);
-        p.setColor(0xFF7DE3A8);
-        c.drawText(t[6], PAINEL_W / 2f, 438, p);
-        p.setTypeface(Typeface.DEFAULT);
-        p.setColor(0xFF8E9AB5);
-        p.setTextSize(36);
-        c.drawText(t[2], PAINEL_W / 2f, 518, p);
-        p.setColor(0xFF7FB0FF);
-        p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-        p.setTextSize(44);
-        c.drawText("pop3d.quest", PAINEL_W / 2f, 578, p);
+        // Textos no idioma do oculos e o enfeite da data do pais dele (Calendario)
+        PainelLocal.desenhar(new TelaCanvas(c), Locale.getDefault().getLanguage(), aviso, Calendario.hoje());
         ByteBuffer buf = ByteBuffer.allocateDirect(PAINEL_W * PAINEL_H * 4)
                 .order(ByteOrder.nativeOrder());
         bmp.copyPixelsToBuffer(buf);
@@ -1413,83 +1352,77 @@ public class EstudioActivity extends Activity implements XrRenderer.RemoteListen
         xr.remoteSetRawTexture(TEX_LOCAL, PAINEL_W, PAINEL_H, buf);
     }
 
-    // Enfeite de fim de ano, desenhado por baixo do texto (posicoes em Festas)
-    private static void desenharEnfeite(Canvas c, String saudacao, boolean neve) {
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        // flocos de neve: seis bracos com dois galhinhos cada
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeCap(Paint.Cap.ROUND);
-        p.setColor(0x66FFFFFF);
-        for (float[] f : Festas.FLOCOS) {
-            float x = f[0], y = f[1], raio = f[2];
-            if (!neve) {
-                desenharEstrelinha(c, x, y, raio);
-                continue;
-            }
-            p.setStrokeWidth(Math.max(2f, raio / 8f));
-            for (int i = 0; i < 6; i++) {
-                double a = Math.PI / 3 * i;
-                float dx = (float) Math.cos(a), dy = (float) Math.sin(a);
-                c.drawLine(x, y, x + dx * raio, y + dy * raio, p);
-                float gx = x + dx * raio * 0.6f, gy = y + dy * raio * 0.6f, g = raio * 0.3f;
-                for (int lado = -1; lado <= 1; lado += 2) {
-                    double b = a + lado * Math.PI / 4;
-                    c.drawLine(gx, gy, gx + (float) Math.cos(b) * g, gy + (float) Math.sin(b) * g, p);
-                }
-            }
-        }
-        // varal: o fio e as lampadas, cada uma com um brilho em volta
-        p.setStrokeWidth(3);
-        p.setColor(0xFF3B4A63);
-        Path fio = new Path();
-        for (int i = 0; i <= 120; i++) {
-            float t = i / 120f;
-            float x = Festas.VARAL_X0 + (Festas.VARAL_X1 - Festas.VARAL_X0) * t;
-            if (i == 0) {
-                fio.moveTo(x, Festas.varalY(t));
-            } else {
-                fio.lineTo(x, Festas.varalY(t));
-            }
-        }
-        c.drawPath(fio, p);
-        p.setStyle(Paint.Style.FILL);
-        for (int i = 0; i < Festas.LAMPADAS; i++) {
-            float t = (i + 0.5f) / Festas.LAMPADAS;
-            float x = Festas.VARAL_X0 + (Festas.VARAL_X1 - Festas.VARAL_X0) * t;
-            float y = Festas.varalY(t) + 9f;
-            int cor = Festas.CORES_LAMPADAS[i % Festas.CORES_LAMPADAS.length];
-            p.setColor((cor & 0x00FFFFFF) | 0x40000000);
-            c.drawCircle(x, y, 17f, p);
-            p.setColor(cor);
-            c.drawCircle(x, y, 8f, p);
-        }
-        // saudacao, em dourado, entre o varal e o titulo
-        p.setTextAlign(Paint.Align.CENTER);
-        p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-        p.setTextSize(40);
-        p.setColor(0xFFFFD166);
-        c.drawText(saudacao, PAINEL_W / 2f, 102, p);
-    }
+    // A Tela do painel sobre um Canvas do Android
+    private static final class TelaCanvas implements Tela {
+        private final Canvas c;
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Typeface normal = Typeface.DEFAULT;
+        private final Typeface negrito = Typeface.create(Typeface.DEFAULT, Typeface.BOLD);
 
-    // Brilho de quatro pontas, dourado, no lugar do floco onde a neve nao e costume
-    private static void desenharEstrelinha(Canvas c, float x, float y, float raio) {
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setStyle(Paint.Style.FILL);
-        p.setColor(0x80FFD166);
-        Path estrela = new Path();
-        float dentro = raio * 0.28f;
-        for (int i = 0; i < 8; i++) {
-            double a = Math.PI / 4 * i;
-            float r = (i % 2 == 0) ? raio : dentro;
-            float px = x + (float) Math.cos(a) * r, py = y + (float) Math.sin(a) * r;
-            if (i == 0) {
-                estrela.moveTo(px, py);
-            } else {
-                estrela.lineTo(px, py);
-            }
+        TelaCanvas(Canvas c) {
+            this.c = c;
+            p.setStrokeCap(Paint.Cap.ROUND);
+            p.setStrokeJoin(Paint.Join.ROUND);
+            p.setTextAlign(Paint.Align.CENTER);
         }
-        estrela.close();
-        c.drawPath(estrela, p);
+
+        private static Path caminho(float[] xy, boolean fechar) {
+            Path path = new Path();
+            path.moveTo(xy[0], xy[1]);
+            for (int i = 2; i + 1 < xy.length; i += 2) {
+                path.lineTo(xy[i], xy[i + 1]);
+            }
+            if (fechar) {
+                path.close();
+            }
+            return path;
+        }
+
+        @Override
+        public void circulo(float x, float y, float raio, int cor) {
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(cor);
+            c.drawCircle(x, y, raio, p);
+        }
+
+        @Override
+        public void poligono(float[] xy, int cor) {
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(cor);
+            c.drawPath(caminho(xy, true), p);
+        }
+
+        @Override
+        public void linha(float[] xy, float largura, int cor) {
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(largura);
+            p.setColor(cor);
+            c.drawPath(caminho(xy, false), p);
+        }
+
+        @Override
+        public void retangulo(float esq, float topo, float dir, float base, float raio, int cor, float largura) {
+            p.setStyle(largura > 0 ? Paint.Style.STROKE : Paint.Style.FILL);
+            p.setStrokeWidth(largura);
+            p.setColor(cor);
+            c.drawRoundRect(new RectF(esq, topo, dir, base), raio, raio, p);
+        }
+
+        @Override
+        public void texto(String s, float x, float y, float tamanho, int cor, boolean negrito) {
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(cor);
+            p.setTextSize(tamanho);
+            p.setTypeface(negrito ? this.negrito : normal);
+            c.drawText(s, x, y, p);
+        }
+
+        @Override
+        public float larguraTexto(String s, float tamanho, boolean negrito) {
+            p.setTextSize(tamanho);
+            p.setTypeface(negrito ? this.negrito : normal);
+            return p.measureText(s);
+        }
     }
 
     // in: cabeca em RIN_HEAD+1.. (pos, rot). O painel fica 1,5 m a frente da
